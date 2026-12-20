@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14263a">
+<title>Atul Tech</title>
+<style>
+  :root {
+    --head: #14263a;
+    --head-text: #ffffff;
+    --bg: #eef2f5;
+    --panel: #ffffff;
+    --ink: #14263a;
+    --muted: #66778a;
+    --line: #d9e1e8;
+    --mine: #cfeee9;
+    --theirs: #ffffff;
+    --accent: #1f8a7e;
+    --danger: #b3382c;
+    --chatbg: #e4eaee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --head: #0d1824;
+      --bg: #0f1b29;
+      --panel: #152333;
+      --ink: #e6edf3;
+      --muted: #8fa2b5;
+      --line: #263a4e;
+      --mine: #1d5b54;
+      --theirs: #1e3145;
+      --accent: #46c2b2;
+      --danger: #ef7b6e;
+      --chatbg: #0b1622;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  #app { height: 100%; display: flex; max-width: 1100px; margin: 0 auto; background: var(--panel); }
+  .pane { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+  #listPane { width: 100%; }
+  #chatPane { width: 100%; display: none; background: var(--chatbg); }
+  #app.chatting #listPane { display: none; }
+  #app.chatting #chatPane { display: flex; }
+  @media (min-width: 760px) {
+    #listPane { width: 360px; flex: none; border-right: 1px solid var(--line); }
+    #chatPane { display: flex !important; flex: 1; }
+    #app.chatting #listPane { display: flex; }
+    #backBtn { display: none; }
+  }
+
+  .bar {
+    background: var(--head); color: var(--head-text);
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .bar h1 { font-size: 1.25rem; margin: 0; flex: 1; letter-spacing: 0.01em; }
+  .bar .icon { font-size: 1.4rem; padding: 4px 10px; border-radius: 6px; }
+  .bar .icon:active { background: rgba(255,255,255,.15); }
+
+  .search { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .search input {
+    width: 100%; padding: 10px 14px; border-radius: 20px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit;
+  }
+
+  #contacts { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+  .contact { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .contact:hover, .contact.active { background: var(--bg); }
+  .avatar {
+    width: 46px; height: 46px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 1.1rem;
+  }
+  .c-body { flex: 1; min-width: 0; }
+  .c-top { display: flex; justify-content: space-between; gap: 8px; }
+  .c-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-time { color: var(--muted); font-size: .78rem; flex: none; }
+  .c-last { color: var(--muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 20px; }
+
+  #msgs { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .bubble {
+    max-width: 78%; padding: 7px 10px 5px; border-radius: 10px; position: relative;
+    box-shadow: 0 1px 1px rgba(0,0,0,.12); word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap;
+  }
+  .bubble.me { align-self: flex-end; background: var(--mine); border-top-right-radius: 2px; }
+  .bubble.them { align-self: flex-start; background: var(--theirs); border-top-left-radius: 2px; }
+  .meta { display: block; text-align: right; font-size: .68rem; color: var(--muted); margin-top: 2px; white-space: normal; }
+  .tick { color: var(--accent); }
+  .bubble .del {
+    display: none; position: absolute; top: -10px; right: -6px; background: var(--danger); color: #fff;
+    border-radius: 12px; font-size: .75rem; padding: 2px 8px;
+  }
+  .bubble.sel .del { display: block; }
+  .bubble.sel { outline: 2px solid var(--accent); }
+
+  .composer {
+    display: flex; gap: 8px; align-items: center; padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    background: var(--panel); border-top: 1px solid var(--line);
+  }
+  .composer input {
+    flex: 1; padding: 11px 14px; border-radius: 22px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font: inherit; min-width: 0;
+  }
+  #send {
+    width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.2rem; flex: none;
+  }
+  #asBtn { font-size: .78rem; border: 1px solid rgba(255,255,255,.5); border-radius: 14px; padding: 4px 10px; }
+  .placeholder { margin: auto; text-align: center; color: var(--muted); padding: 20px; }
+
+  dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); width: min(92vw, 340px); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  dialog h2 { margin: 0 0 12px; font-size: 1.1rem; }
+  dialog input { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+  .dlg-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  .dlg-row button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); }
+  .dlg-row .ok { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .dlg-row .bad { background: var(--danger); color: #fff; border-color: var(--danger); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="pane" id="listPane">
+    <div class="bar">
+      <h1>Atul Tech</h1>
+      <button class="icon" id="addBtn" aria-label="New contact">＋</button>
+    </div>
+    <div class="search"><input id="search" type="search" placeholder="Search chats" aria-label="Search chats"></div>
+    <ul id="contacts"></ul>
+  </div>
+
+  <div class="pane" id="chatPane">
+    <div class="bar" id="chatBar" hidden>
+      <button class="icon" id="backBtn" aria-label="Back">←</button>
+      <div class="avatar" id="chatAvatar" style="width:38px;height:38px;font-size:1rem"></div>
+      <h1 id="chatName"></h1>
+      <button id="asBtn" type="button">Send as: Me</button>
+      <button class="icon" id="delChat" aria-label="Delete chat">🗑</button>
+    </div>
+    <div id="msgs"><div class="placeholder">Koi chat chuno ya naya contact jodo.</div></div>
+    <form class="composer" id="composer" hidden>
+      <input id="text" autocomplete="off" placeholder="Type a message" aria-label="Message">
+      <button id="send" type="submit" aria-label="Send">➤</button>
+    </form>
+  </div>
+</div>
+
+<dialog id="newDlg">
+  <form method="dialog" id="newForm">
+    <h2>New contact</h2>
+    <input id="newName" maxlength="30" placeholder="Name" autocomplete="off">
+    <div class="dlg-row">
+      <button type="button" id="newCancel">Cancel</button>
+      <button type="submit" class="ok">Add</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delDlg">
+  <h2>Delete this chat?</h2>
+  <p style="margin:0;color:var(--muted)">Saare messages hamesha ke liye hat jayenge.</p>
+  <div class="dlg-row">
+    <button type="button" id="delNo">Cancel</button>
+    <button type="button" id="delYes" class="bad">Delete</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var KEY = "atul-tech-v1";
+  var COLORS = ["#1f8a7e", "#7a5bb5", "#c2553a", "#2f6fb0", "#a8762a", "#b0446f", "#4b8a3a"];
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { contacts: [], current: null, sendAs: "me" };
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state.contacts)); } catch (e) {} }
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(d)) { state.contacts = d; return; } } catch (e) {}
+    state.contacts = [{
+      id: uid(), name: "Atul Tech Team", color: COLORS[0],
+      msgs: [{ id: uid(), from: "them", t: "Welcome to Atul Tech! Neeche message likho aur bhejo.", ts: Date.now() }]
+    }];
+    save();
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function fmt(ts) { var d = new Date(ts); return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+  function find(id) { return state.contacts.filter(function (c) { return c.id === id; })[0]; }
+  function lastTs(c) { return c.msgs.length ? c.msgs[c.msgs.length - 1].ts : 0; }
+
+  function renderList() {
+    var q = $("search").value.trim().toLowerCase();
+    var ul = $("contacts"); ul.innerHTML = "";
+    var list = state.contacts.slice().sort(function (a, b) { return lastTs(b) - lastTs(a); })
+      .filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) !== -1; });
+    if (!list.length) { ul.innerHTML = '<li class="empty">Koi chat nahi mili.</li>'; return; }
+    list.forEach(function (c) {
+      var li = document.createElement("li");
+      li.className = "contact" + (c.id === state.current ? " active" : "");
+      var last = c.msgs[c.msgs.length - 1];
+      li.innerHTML = '<div class="avatar"></div><div class="c-body"><div class="c-top"><span class="c-name"></span><span class="c-time"></span></div><div class="c-last"></div></div>';
+      var av = li.querySelector(".avatar"); av.textContent = c.name.charAt(0).toUpperCase(); av.style.background = c.color;
+      li.querySelector(".c-name").textContent = c.name;
+      li.querySelector(".c-time").textContent = last ? fmt(last.ts) : "";
+      li.querySelector(".c-last").textContent = last ? (last.from === "me" ? "You: " : "") + last.t : "No messages yet";
+      li.addEventListener("click", function () { openChat(c.id); });
+      ul.appendChild(li);
+    });
+  }
+
+  function renderChat() {
+    var c = find(state.current), box = $("msgs");
+    if (!c) { return; }
+    box.innerHTML = "";
+    if (!c.msgs.length) { box.innerHTML = '<div class="placeholder">Abhi koi message nahi. Pehla message bhejo.</div>'; return; }
+    c.msgs.forEach(function (m) {
+      var b = document.createElement("div");
+      b.className = "bubble " + m.from;
+      var span = document.createElement("span"); span.textContent = m.t;
+      var meta = document.createElement("span"); meta.className = "meta";
+      meta.textContent = fmt(m.ts) + (m.from === "me" ? " " : "");
+      if (m.from === "me") { var tk = document.createElement("span"); tk.className = "tick"; tk.textContent = "✓✓"; meta.appendChild(tk); }
+      var del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "Delete";
+      del.addEventListener("click", function (e) {
+        e.stopPropagation();
+        c.msgs = c.msgs.filter(function (x) { return x.id !== m.id; });
+        save(); renderChat(); renderList();
+      });
+      b.appendChild(span); b.appendChild(meta); b.appendChild(del);
+      b.addEventListener("click", function () {
+        var was = b.classList.contains("sel");
+        Array.prototype.forEach.call(box.querySelectorAll(".sel"), function (n) { n.classList.remove("sel"); });
+        if (!was) b.classList.add("sel");
+      });
+      box.appendChild(b);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function openChat(id) {
+    var c = find(id); if (!c) return;
+    state.current = id;
+    $("app").classList.add("chatting");
+    $("chatBar").hidden = false; $("composer").hidden = false;
+    $("chatName").textContent = c.name;
+    var av = $("chatAvatar"); av.textContent = c.name.charAt(0).toUpperCase(); av.style.background = c.color;
+    updateAs(); renderChat(); renderList();
+    $("text").focus();
+  }
+  function closeChat() { state.current = null; $("app").classList.remove("chatting"); renderList(); }
+
+  function updateAs() { $("asBtn").textContent = "Send as: " + (state.sendAs === "me" ? "Me" : "Contact"); }
+  $("asBtn").addEventListener("click", function () { state.sendAs = state.sendAs === "me" ? "them" : "me"; updateAs(); });
+
+  $("composer").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var c = find(state.current), t = $("text").value.trim();
+    if (!c || !t) return;
+    c.msgs.push({ id: uid(), from: state.sendAs, t: t, ts: Date.now() });
+    $("text").value = ""; save(); renderChat(); renderList();
+  });
+
+  $("backBtn").addEventListener("click", closeChat);
+  $("search").addEventListener("input", renderList);
+
+  // New contact
+  $("addBtn").addEventListener("click", function () { $("newName").value = ""; $("newDlg").showModal(); $("newName").focus(); });
+  $("newCancel").addEventListener("click", function () { $("newDlg").close(); });
+  $("newForm").addEventListener("submit", function () {
+    var n = $("newName").value.trim(); if (!n) return;
+    var c = { id: uid(), name: n, color: COLORS[state.contacts.length % COLORS.length], msgs: [] };
+    state.contacts.push(c); save(); renderList(); openChat(c.id);
+  });
+
+  // Delete chat
+  $("delChat").addEventListener("click", function () { $("delDlg").showModal(); });
+  $("delNo").addEventListener("click", function () { $("delDlg").close(); });
+  $("delYes").addEventListener("click", function () {
+    state.contacts = state.contacts.filter(function (c) { return c.id !== state.current; });
+    save(); $("delDlg").close();
+    $("chatBar").hidden = true; $("composer").hidden = true;
+    $("msgs").innerHTML = '<div class="placeholder">Koi chat chuno ya naya contact jodo.</div>';
+    closeChat();
+  });
+
+  load(); renderList();
+})();
+</script>
+</body>
+</html>
