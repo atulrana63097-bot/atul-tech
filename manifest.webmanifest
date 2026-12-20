@@ -1,0 +1,10 @@
+{
+  "name": "Atul Tech",
+  "short_name": "Atul Tech",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f5",
+  "theme_color": "#14263a",
+  "icons": []
+}
